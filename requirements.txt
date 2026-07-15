@@ -1,0 +1,9 @@
+streamlit
+pandas
+selenium
+undetected-chromedriver
+konlpy
+JPype1
+wordcloud
+matplotlib
+psutil
