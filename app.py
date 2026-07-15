@@ -39,21 +39,10 @@ def extract_nouns(text: str, stopwords: set):
     return [n for n in nouns if len(n) >= 2 and n not in stopwords]
 
 
-def find_region(input_region: str, available_regions: list):
-    normalized = input_region.strip()
-    for r in available_regions:
-        if r == normalized:
-            return r
-    for r in available_regions:
-        if normalized in r or r in normalized:
-            return r
-    return None
-
-
 st.set_page_config(page_title="지역 카페 리뷰 워드클라우드", page_icon="☕", layout="wide")
 
 st.title("☕ 지역 카페 리뷰 워드클라우드")
-st.caption("지역명을 입력하면 미리 수집된 카페 리뷰 데이터로 워드클라우드를 보여줍니다.")
+st.caption("지역을 선택하면 미리 수집된 카페 리뷰 데이터로 워드클라우드를 보여줍니다.")
 
 if not os.path.exists(DATA_PATH):
     st.error(
@@ -67,9 +56,11 @@ available_regions = sorted(data["region"].dropna().unique().tolist())
 
 with st.sidebar:
     st.header("검색 설정")
-    with st.expander("현재 수집된 지역 목록"):
-        st.write(", ".join(available_regions) if available_regions else "없음")
-    region = st.text_input("지역명", placeholder="예: " + (available_regions[0] if available_regions else "해운대"))
+    if available_regions:
+        region = st.radio("지역 선택", options=available_regions)
+    else:
+        region = None
+        st.warning("수집된 지역이 없습니다.")
     use_stopwords = st.checkbox("불용어 제거", value=True)
     stopwords_text = st.text_area(
         "불용어 목록 (쉼표로 구분)",
@@ -80,19 +71,11 @@ with st.sidebar:
     run = st.button("검색", type="primary", use_container_width=True)
 
 if run:
-    if not region.strip():
-        st.warning("지역명을 입력해주세요.")
+    if region is None:
+        st.warning("선택 가능한 지역이 없습니다.")
     else:
-        matched = find_region(region, available_regions)
-        if matched is None:
-            st.warning(
-                f"'{region}'에 대한 데이터가 없습니다. "
-                f"수집된 지역: {', '.join(available_regions) if available_regions else '없음'}"
-            )
-            st.session_state.pop("df", None)
-        else:
-            st.session_state["df"] = data[data["region"] == matched].reset_index(drop=True)
-            st.session_state["region"] = matched
+        st.session_state["df"] = data[data["region"] == region].reset_index(drop=True)
+        st.session_state["region"] = region
 
 if "df" in st.session_state:
     df = st.session_state["df"]
@@ -135,4 +118,4 @@ if "df" in st.session_state:
         else:
             st.info("추출된 명사가 없습니다.")
 else:
-    st.info("왼쪽 사이드바에서 지역명을 입력하고 '검색'을 눌러주세요.")
+    st.info("왼쪽 사이드바에서 지역을 선택하고 '검색'을 눌러주세요.")
